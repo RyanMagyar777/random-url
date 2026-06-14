@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Random URL & Search Generator — Pro</title>
+<style>
+  :root{
+    --bg:#0b0f14;--card:#0f1720;--muted:#9aa6b2;--text:#e6eef6;--accent:#7dd3fc;--accent2:#a5b4fc;
+    --border:rgba(255,255,255,.08);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#111a24 0,#0b0f14 60%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial}
+  .wrap{max-width:1100px;margin:18px auto;padding:16px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+  .head{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  h1{margin:0;font-size:18px}
+  .note{color:var(--muted);font-size:13px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap}
+  .tabbtn{background:transparent;color:var(--text);border:1px solid var(--border);padding:8px 10px;border-radius:10px;cursor:pointer}
+  .tabbtn.active{background:var(--accent);color:#022;border-color:transparent}
+  .body{padding:14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+  label{font-size:13px;color:var(--muted)}
+  input[type="text"], input[type="number"], textarea, select{width:100%;padding:8px;border-radius:10px;border:1px solid var(--border);background:#0a121a;color:var(--text)}
+  textarea{min-height:92px;resize:vertical}
+  .pill{display:inline-flex;align-items:center;gap:8px;background:#0a121a;border:1px solid var(--border);padding:7px 10px;border-radius:999px;margin:3px 6px 6px 0}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .actions button{background:var(--accent);color:#022;border:0;padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:600}
+  button.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+  .urlbox{background:#081018;border:1px solid var(--border);border-radius:10px;padding:10px;font-family:ui-monospace,Menlo,monospace;word-break:break-all;min-height:44px}
+  .list{background:#081018;border:1px solid var(--border);border-radius:10px;padding:10px;max-height:280px;overflow:auto;font-family:ui-monospace,Menlo,monospace}
+  .list .item{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.06)}
+  .list .item:last-child{border-bottom:0}
+  .warn{color:#ffb4b4}
+  .tiny{font-size:12px;color:var(--muted)}
+  .hint{font-size:12px;color:#c6d0e1}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="head">
+        <h1>🔀 Random URL & Search Generator — Pro</h1>
+        <div class="note">Generate random domains, bulk combos, and Google search links (YouTube, Google Sites/Docs/Drive, etc.).</div>
+      </div>
+
+      <div class="body">
+        <div class="tabs">
+          <button class="tabbtn active" data-tab="gen">URL Generator</button>
+          <button class="tabbtn" data-tab="bulk">Bulk Combos (10+)</button>
+          <button class="tabbtn" data-tab="yt">YouTube Generators</button>
+          <button class="tabbtn" data-tab="search">Search Templates</button>
+          <button class="tabbtn" data-tab="ops">Operators Builder</button>
+        </div>
+
+        <!-- URL GENERATOR TAB -->
+        <section id="tab-gen">
+          <div class="grid" style="margin-top:10px">
+            <div>
+              <label>Website Type</label>
+              <select id="siteType">
+                <option value="plain" selected>Plain (.com/.net/.org/.io/.xyz/.html*)</option>
+                <option value="webflow">Webflow (*.webflow.io)</option>
+                <option value="google">Google Sites (/view/...)</option>
+                <option value="gdrive">Google Docs/Sheets/Slides/Drive</option>
+                <option value="custom">Custom base (enter below)</option>
+              </select>
+            </div>
+            <div>
+              <label>Filter Type</label>
+              <select id="filterType">
+                <option value="off">Off (auto mix)</option>
+                <option value="numbers">Numbers Only</option>
+                <option value="letters">Letters Only</option>
+                <option value="words" selected>Words Only</option>
+                <option value="phrases">Random Phrase (2–N words)</option>
+                <option value="phrasesNum">Phrase + Number</option>
+                <option value="gibberish">Gibberish / Mixed</option>
+              </select>
+            </div>
+            <div>
+              <label>Number Scale</label>
+              <select id="numScale">
+                <option value="off" selected>Off (random across ranges)</option>
+                <option value="10s">10s (1–99)</option>
+                <option value="100s">100s (100–999)</option>
+                <option value="1000s">1000s (1,000–9,999)</option>
+                <option value="millions">Millions (1,000,000–9,999,999)</option>
+              </select>
+            </div>
+            <div>
+              <label>Max words to combine (phrases)</label>
+              <input type="number" id="maxWords" min="1" max="10" value="3"/>
+            </div>
+            <div>
+              <label>Prefix (name)</label>
+              <input id="prefix" type="text" placeholder="ex: halloween"/>
+            </div>
+            <div>
+              <label>Suffix (last)</label>
+              <input id="suffix" type="text" placeholder="ex: max, 123, phrase"/>
+            </div>
+          </div>
+
+          <div class="grid" style="margin-top:10px">
+            <div>
+              <label>Allowed TLDs (Plain mode)</label>
+              <select id="tldSelect" multiple size="7">
+                <option value=".com" selected>.com</option>
+                <option value=".net" selected>.net</option>
+                <option value=".org" selected>.org</option>
+                <option value=".io">.io</option>
+                <option value=".xyz">.xyz</option>
+                <option value=".site">.site</option>
+                <option value=".html">.html (non-standard)</option>
+              </select>
+              <div class="tiny">Tip: Hold Ctrl/Cmd for multi-select. <span class="warn">.html isn’t a real public TLD; most will not resolve.</span></div>
+            </div>
+
+            <div>
+              <label>Path Variant</label>
+              <select id="pathVariant">
+                <option value="none" selected>Off (trailing /)</option>
+                <option value="index">/index</option>
+                <option value="indexHtml">/index.html</option>
+                <option value="randomHtml">/random-file.html</option>
+              </select>
+            </div>
+
+            <div>
+              <label>Seed Words / Phrases</label>
+              <textarea id="seedBox" placeholder="Paste words or phrases. New lines = phrases."></textarea>
+              <div class="row tiny">
+                <label class="pill"><input type="radio" name="seedMode" value="words" checked> Use individual words</label>
+                <label class="pill"><input type="radio" name="seedMode" value="phrases"> Use whole lines as phrases</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid" style="margin-top:10px">
+            <div>
+              <label>Custom base (for Website Type = Custom)</label>
+              <input id="customBase" type="text" placeholder="example.com or https://myhost.tld/path"/>
+              <div class="tiny">If protocol missing, https:// will be added.</div>
+            </div>
+            <div>
+              <label>Special characters</label>
+              <div class="row">
+                <label class="pill"><input type="checkbox" id="allowSpecial"> Allow special chars in names/paths</label>
+              </div>
+              <input id="specialPool" type="text" value="-_*%@&!^()_+%$#:@" placeholder="Allowed characters pool used when enabled"/>
+              <div class="tiny">Domains still must be DNS-safe (a–z, 0–9, -). Add a double quote (\") manually if needed for searches.</div>
+            </div>
+          </div>
+
+          <div class="urlbox" id="singleOut">— generated URL will appear here —</div>
+          <div class="actions" style="margin-top:10px">
+            <button id="genBtn">Generate</button>
+            <button id="openBtn">Open in New Tab</button>
+            <button class="ghost" id="copyBtn">Copy URL</button>
+          </div>
+        </section>
+
+        <!-- BULK TAB -->
+        <section id="tab-bulk" hidden>
+          <div class="grid" style="margin-top:10px">
+            <div>
+              <label>How many to generate (1–50)</label>
+              <input type="number" id="bulkCount" min="1" max="50" value="10"/>
+            </div>
+            <div>
+              <label>Open-at-once (1–10)</label>
+              <input type="number" id="openCount" min="1" max="10" value="10"/>
+            </div>
+            <div>
+              <label>Include site types</label>
+              <div class="row">
+                <label class="pill"><input type="checkbox" id="bPlain" checked> Plain</label>
+                <label class="pill"><input type="checkbox" id="bWebflow" checked> Webflow</label>
+                <label class="pill"><input type="checkbox" id="bGoogle" checked> Google Sites</label>
+                <label class="pill"><input type="checkbox" id="bGDrive" checked> Docs/Sheets/Slides/Drive</label>
+                <label class="pill"><input type="checkbox" id="bCustom"> Custom</label>
+              </div>
+            </div>
+            <div>
+              <label>Include filters</label>
+              <div class="row">
+                <label class="pill"><input type="checkbox" id="bfNumbers"> Numbers</label>
+                <label class="pill"><input type="checkbox" id="bfLetters"> Letters</label>
+                <label class="pill"><input type="checkbox" id="bfWords" checked> Words</label>
+                <label class="pill"><input type="checkbox" id="bfPhrases" checked> Phrases</label>
+                <label class="pill"><input type="checkbox" id="bfPhrasesNum" checked> Phrase+Number</label>
+                <label class="pill"><input type="checkbox" id="bfGib"> Gibberish</label>
+              </div>
+            </div>
+            <div>
+              <label><input type="checkbox" id="allCombos"> Generate all combinations (site × filter × TLD)</label>
+              <div class="tiny">Produces systematic combos; otherwise purely random.</div>
+            </div>
+          </div>
+
+          <div class="actions" style="margin-top:10px">
+            <button id="bulkGen">Generate List</button>
+            <button id="bulkOpen">Open Selected (max 10)</button>
+            <button class="ghost" id="bulkOpenAll">Open First N</button>
+            <button class="ghost" id="bulkCopy">Copy All</button>
+            <button class="ghost" id="bulkDownload">Download .txt</button>
+          </div>
+          <div class="list" id="bulkList"></div>
+        </section>
+
+        <!-- YOUTUBE TAB -->
+        <section id="tab-yt" hidden>
+          <div class="grid" style="margin-top:10px">
+            <div>
+              <label>YouTube Query Template</label>
+              <select id="ytTemplate">
+                <option value="channel">site:https://www.youtube.com/@NAME</option>
+                <option value="channelVideos">https://www.youtube.com/@NAME/videos (Google search)</option>
+                <option value="playlist">site:https://www.youtube.com/playlist?list= intext:TERM</option>
+                <option value="watch">site:https://www.youtube.com/watch?v= intext:TERM</option>
+              </select>
+            </div>
+            <div>
+              <label>Generator Mode</label>
+              <select id="ytMode">
+                <option value="numbers">Random Numbers</option>
+                <option value="words">Random Words</option>
+                <option value="mixed" selected>Mixed (words+numbers)</option>
+                <option value="custom">Use custom list (below)</option>
+              </select>
+            </div>
+            <div>
+              <label>How many results (1–10)</label>
+              <input id="ytCount" type="number" min="1" max="10" value="10"/>
+            </div>
+            <div>
+              <label>Number Scale</label>
+              <select id="ytNumScale">
+                <option value="off">Off</option>
+                <option value="10s">10s</option>
+                <option value="100s">100s</option>
+                <option value="1000s" selected>1000s</option>
+                <option value="millions">Millions</option>
+              </select>
+            </div>
+            <div>
+              <label>Custom Names / Terms (one per line)</label>
+              <textarea id="ytCustom" placeholder="mychannel\ncool-name\ntrack90"></textarea>
+            </div>
+          </div>
+          <div class="actions" style="margin-top:10px">
+            <button id="ytGen">Generate Links</button>
+            <button id="ytOpen">Open All (max 10)</button>
+            <button class="ghost" id="ytCopy">Copy All</button>
+          </div>
+          <div class="list" id="ytList"></div>
+          <div class="tiny" style="margin-top:6px">Opens Google search URLs using your chosen pattern (uses <code>site:</code>, <code>intext:</code>, <code>inurl:</code> where relevant).</div>
+        </section>
+
+        <!-- SEARCH TEMPLATES TAB -->
+        <section id="tab-search" hidden>
+          <div class="grid" style="margin-top:10px">
+            <div>
+              <label>Preset</label>
+              <select id="stPreset">
+                <option value="sitesWildcard">site:https://sites.google.com/*/ + (inurl|intitle|intext):TERM</option>
+                <option value="docs">site:https://docs.google.com intext:TERM</option>
+                <option value="sheets">site:https://docs.google.com/spreadsheets intext:TERM</option>
+                <option value="drive">site:https://drive.google.com intext:TERM</option>
+                <option value="generic">site:DOMAIN OP:TERM</option>
+              </select>
+            </div>
+            <div>
+              <label>Operator</label>
+              <select id="stOp">
+                <option value="intext" selected>intext</option>
+                <option value="intitle">intitle</option>
+                <option value="inurl">inurl</option>
+              </select>
+            </div>
+            <div>
+              <label>Domain / Base (for generic)</label>
+              <input id="stDomain" type="text" placeholder="https://docs.google.com or example.com"/>
+            </div>
+            <div>
+              <label>Terms (one per line)</label>
+              <textarea id="stTerms" placeholder="test\nrandom\nexample 123"></textarea>
+            </div>
+            <div>
+              <label>Custom Google Search URL (optional, use {QUERY})</label>
+              <input id="stCustomUrl" type="text" placeholder="https://www.google.com/search?q={QUERY}"/>
+            </div>
+          </div>
+          <div class="actions" style="margin-top:10px">
+            <button id="stGen">Generate Searches</button>
+            <button id="stOpen">Open All (max 10)</button>
+            <button class="ghost" id="stCopy">Copy All</button>
+          </div>
+          <div class="list" id="stList"></div>
+        </section>
+
+        <!-- OPERATORS BUILDER TAB -->
+        <section id="tab-ops" hidden>
+          <div class="hint">Build complex queries with separate operator boxes. Leave any row empty to skip. Supports <code>intext</code>, <code>intitle</code>, <code>inurl</code>, <code>site</code>/<code>insite</code>, <code>filetype</code>, and the special phrase <code>"index of /"</code>.</div>
+          <div class="grid" style="margin-top:10px">
+            <div>
+              <label>Rows (1–6)</label>
+              <input type="number" id="opRows" min="1" max="6" value="4"/>
+            </div>
+            <div>
+              <label>Open count (1–10)</label>
+              <input type="number" id="opOpenCount" min="1" max="10" value="10"/>
+            </div>
+            <div>
+              <label>Base Domains (optional, one per line)</label>
+              <textarea id="opDomains" placeholder="example.com\nyoutube.com\ndocs.google.com"></textarea>
+            </div>
+            <div>
+              <label>Allow special characters in terms</label>
+              <div class="row"><label class="pill"><input type="checkbox" id="opAllowSpecial"> Allow special chars</label></div>
+              <input id="opSpecialPool" type="text" value="-_*%@&!^()_+:@" placeholder="Pool for special chars"/>
+            </div>
+          </div>
+
+          <div id="opRowsWrap" style="margin-top:8px"></div>
+
+          <div class="actions" style="margin-top:10px">
+            <button id="opGen">Generate Queries</button>
+            <button id="opOpen">Open All (max 10)</button>
+            <button class="ghost" id="opCopy">Copy All</button>
+          </div>
+          <div class="list" id="opList"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ===== Helpers =====
+const $ = sel => document.querySelector(sel);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+const wordsDefault = ["echo","ghost","pixel","void","retro","matrix","neon","storm","night","lucky","drift","dark","atlas","dream","sound","raven","light","zero","hyper","vibe","horror","glitch","phantom","orb","flux","signal","myst","aura","nova","shade","volt","lumen","fray","river","amber","frost"];
+const letters = "abcdefghijklmnopqrstuvwxyz";
+function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min}
+function pick(a){return a[randInt(0,a.length-1)]}
+function lettersOnly(len){let s="";for(let i=0;i<len;i++) s+=pick(letters);return s}
+function randOf(...xs){return xs[randInt(0,xs.length-1)]}
+
+function gibberish(len, pool){
+  const base = pool && pool.length ? pool : "abcdefghijklmnopqrstuvwxyz0123456789@%&*_-";
+  let s="";for(let i=0;i<len;i++) s+=base.charAt(Math.floor(Math.random()*base.length)); return s
+}
+function sanitizeForDomain(s){
+  return (s||"").toString().toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,63) || "site";
+}
+function sanitizeGeneral(s, allow=false, pool=""){
+  if(!allow) return (s||"").toString().toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'');
+  const keep = `a-z0-9${(pool||'').replace(/[-\\^$*+?.()|[\]{}]/g,'\\$&')}`; // escape
+  const re = new RegExp(`[^${keep}]+`,'g');
+  return (s||"").toString().toLowerCase().replace(re,'-').replace(/^-+|-+$/g,'');
+}
+function numberByScale(scale){
+  if(scale==='10s') return randInt(1,99);
+  if(scale==='100s') return randInt(100,999);
+  if(scale==='1000s') return randInt(1000,9999);
+  if(scale==='millions') return randInt(1000000,9999999);
+  // off/random
+  return randOf(randInt(1,99), randInt(100,999), randInt(1000,9999), randInt(1000000,9999999));
+}
+function parseSeeds(){
+  const box = $('#seedBox').value.trim();
+  const mode = document.querySelector('input[name="seedMode"]:checked').value;
+  if(!box) return {words:[...wordsDefault], phrases:[]};
+  if(mode==='phrases'){
+    const lines = box.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+    return {words:[...wordsDefault], phrases:lines};
+  }
+  const parts = box.split(/[^A-Za-z0-9_-]+/).map(s=>s.trim()).filter(Boolean);
+  return {words: parts.length? parts : [...wordsDefault], phrases:[]};
+}
+function buildPhrase(maxWords,seeds,allowSpecial,pool){
+  const w = seeds.words.length? seeds.words : wordsDefault;
+  const n = Math.min(Math.max(2, maxWords||2), 10);
+  const k = randInt(2, n);
+  let bits = [];
+  for(let i=0;i<k;i++) bits.push(pick(w));
+  return sanitizeGeneral(bits.join('-'), allowSpecial, pool);
+}
+function buildCore(filter, maxWords, numScale, seeds, allowSpecial, pool){
+  if(filter==='off') filter = pick(['numbers','letters','words','phrases','phrasesNum','gibberish']);
+  if(filter==='numbers') return String(numberByScale(numScale));
+  if(filter==='letters') return lettersOnly(randInt(3,10));
+  if(filter==='words'){
+    const w = seeds.words.length? seeds.words : wordsDefault;
+    return sanitizeGeneral(pick(w), allowSpecial, pool);
+  }
+  if(filter==='phrases'){
+    const phrases = seeds.phrases && seeds.phrases.length ? seeds.phrases : null;
+    const val = phrases? pick(phrases) : buildPhrase(maxWords,seeds,allowSpecial,pool);
+    return sanitizeGeneral(val, allowSpecial, pool);
+  }
+  if(filter==='phrasesNum'){
+    const base = buildCore('phrases', maxWords, numScale, seeds, allowSpecial, pool);
+    return base + '-' + numberByScale(numScale);
+  }
+  return sanitizeGeneral(gibberish(randInt(5,10), pool), allowSpecial, pool);
+}
+function chooseTLD(){
+  const sel = $('#tldSelect');
+  const chosen = Array.from(sel.selectedOptions).map(o=>o.value);
+  return chosen.length? pick(chosen) : '.com';
+}
+function ensureProtocol(u){ return /^https?:\/\//i.test(u)? u : 'https://' + u }
+
+function buildGDriveLike(core){
+  const which = pick(['docs','sheets','slides','drive']);
+  if(which==='docs') return `https://docs.google.com/document/d/${core}`;
+  if(which==='sheets') return `https://docs.google.com/spreadsheets/d/${core}`;
+  if(which==='slides') return `https://docs.google.com/presentation/d/${core}`;
+  return `https://drive.google.com/drive/folders/${core}`;
+}
+
+function buildURL(opts){
+  const {siteType, filterType, numScale, maxWords, prefix, suffix, pathVariant} = opts;
+  const seeds = parseSeeds();
+  const allowSpecial = $('#allowSpecial').checked; const pool = $('#specialPool').value;
+  let core = buildCore(filterType, maxWords, numScale, seeds, allowSpecial, pool);
+  const pre = sanitizeGeneral($('#prefix').value||'', allowSpecial, pool);
+  const suf = sanitizeGeneral($('#suffix').value||'', allowSpecial, pool);
+  let namePart = core;
+  if(pre && suf) namePart = `${pre}-${core}-${suf}`; else if(pre) namePart = `${pre}-${core}`; else if(suf) namePart = `${core}-${suf}`;
+
+  let url = '';
+  if(siteType==='plain'){
+    const tld = chooseTLD();
+    url = `https://${sanitizeForDomain(namePart)}${tld}`;
+  }else if(siteType==='webflow'){
+    url = `https://${sanitizeForDomain(namePart)}.webflow.io`;
+  }else if(siteType==='google'){
+    url = `https://sites.google.com/view/${encodeURIComponent(namePart)}`;
+  }else if(siteType==='gdrive'){
+    url = buildGDriveLike(namePart);
+  }else if(siteType==='custom'){
+    const base = ($('#customBase').value||'example.com').trim();
+    const full = ensureProtocol(base);
+    try { const u=new URL(full); url = u.origin + (u.pathname && u.pathname!=='/'? u.pathname.replace(/\/$/,'') : '') + '/' + encodeURIComponent(namePart); }
+    catch{ url = `https://${sanitizeForDomain(base)}/${encodeURIComponent(namePart)}`; }
+  }
+
+  if(pathVariant==='index') url += '/index';
+  else if(pathVariant==='indexHtml') url += '/index.html';
+  else if(pathVariant==='randomHtml') url += `/${encodeURIComponent(buildCore('words',2,'10s',seeds,allowSpecial,pool))}.html`;
+  else url += '/';
+
+  return url;
+}
+
+// ===== URL Generator actions =====
+function genSingle(){
+  const url = buildURL({
+    siteType: $('#siteType').value,
+    filterType: $('#filterType').value,
+    numScale: $('#numScale').value,
+    maxWords: parseInt($('#maxWords').value||'2',10),
+    prefix: $('#prefix').value,
+    suffix: $('#suffix').value,
+    pathVariant: $('#pathVariant').value,
+  });
+  $('#singleOut').textContent = url; return url;
+}
+$('#genBtn').addEventListener('click', genSingle);
+$('#openBtn').addEventListener('click', ()=>{ const u=genSingle(); try{window.open(u,'_blank');}catch(e){alert('Popup blocked');}});
+$('#copyBtn').addEventListener('click', ()=>{ const t=$('#singleOut').textContent; navigator.clipboard.writeText(t); });
+
+// ===== Tabs =====
+$$('.tabbtn').forEach(b=>b.addEventListener('click',()=>{
+  $$('.tabbtn').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  const id = b.dataset.tab;
+  ['gen','bulk','yt','search','ops'].forEach(k=>{ const el=$(`#tab-${k}`); if(el) el.hidden = (k!==id); });
+}));
+
+// ===== Bulk Combos =====
+function selectedFilters(){
+  const f=[]; if($('#bfNumbers').checked) f.push('numbers'); if($('#bfLetters').checked) f.push('letters'); if($('#bfWords').checked) f.push('words'); if($('#bfPhrases').checked) f.push('phrases'); if($('#bfPhrasesNum').checked) f.push('phrasesNum'); if($('#bfGib').checked) f.push('gibberish'); return f.length?f:['words'];
+}
+function selectedSites(){
+  const s=[]; if($('#bPlain').checked) s.push('plain'); if($('#bWebflow').checked) s.push('webflow'); if($('#bGoogle').checked) s.push('google'); if($('#bGDrive').checked) s.push('gdrive'); if($('#bCustom').checked) s.push('custom'); return s.length?s:['plain'];
+}
+function bulkGenerate(){
+  const count = Math.min(50, Math.max(1, parseInt($('#bulkCount').value||'10',10)));
+  const doCombos = $('#allCombos').checked;
+  const list = $('#bulkList'); list.innerHTML='';
+  const filters = selectedFilters();
+  const sites = selectedSites();
+  const tlds = Array.from($('#tldSelect').selectedOptions).map(o=>o.value); const tldsUse = tlds.length? tlds:['.com'];
+
+  let urls=[];
+  if(doCombos){
+    for(const st of sites){
+      for(const ft of filters){
+        for(const t of tldsUse){
+          let u = buildURL({siteType:st, filterType:ft, numScale:$('#numScale').value, maxWords:parseInt($('#maxWords').value||'3',10), prefix:$('#prefix').value, suffix:$('#suffix').value, pathVariant:$('#pathVariant').value});
+          if(st==='plain') u = u.replace(/\.[a-z0-9]+(?=\/)/i, t);
+          urls.push(u);
+        }
+      }
+    }
+    urls = urls.slice(0, count);
+  } else {
+    for(let i=0;i<count;i++) urls.push(genSingle());
+  }
+
+  urls.forEach((u,i)=>{
+    const div = document.createElement('div'); div.className='item';
+    div.innerHTML = `<input type="checkbox" checked data-url="${u}"> <span>${i+1}.</span> <a href="${u}" target="_blank" rel="noopener">${u}</a>`;
+    list.appendChild(div);
+  });
+}
+$('#bulkGen').addEventListener('click', bulkGenerate);
+function openSelected(limit){
+  const boxes = $$('#bulkList input[type=checkbox]:checked');
+  let opened=0; for(const b of boxes){ if(opened>=limit) break; window.open(b.dataset.url,'_blank'); opened++; }
+}
+$('#bulkOpen').addEventListener('click', ()=>{openSelected(10)});
+$('#bulkOpenAll').addEventListener('click', ()=>{
+  const limit = Math.min(10, Math.max(1, parseInt($('#openCount').value||'10',10))); openSelected(limit);
+});
+$('#bulkCopy').addEventListener('click', ()=>{
+  const urls = $$('#bulkList input[type=checkbox]').map(x=>x.dataset.url); navigator.clipboard.writeText(urls.join('\n'));
+});
+$('#bulkDownload').addEventListener('click', ()=>{
+  const urls = $$('#bulkList input[type=checkbox]').map(x=>x.dataset.url).join('\n');
+  const blob = new Blob([urls], {type:'text/plain'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='urls.txt'; a.click(); URL.revokeObjectURL(a.href);
+});
+
+// ===== YouTube Generators =====
+function genNameFromMode(mode, numScale){
+  const seeds = parseSeeds();
+  if(mode==='numbers') return String(numberByScale(numScale));
+  if(mode==='words') return sanitizeGeneral(pick(seeds.words));
+  if(mode==='mixed') return sanitizeGeneral(pick(seeds.words)) + String(numberByScale(numScale));
+  const lines = $('#ytCustom').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  return lines.length? sanitizeGeneral(pick(lines)) : sanitizeGeneral(pick(seeds.words));
+}
+function buildYTLink(tpl, nameOrTerm){
+  let query='';
+  if(tpl==='channel'){ query = `site:https://www.youtube.com/@${nameOrTerm}`; }
+  else if(tpl==='channelVideos'){ query = `https://www.youtube.com/@${nameOrTerm}/videos`; }
+  else if(tpl==='playlist'){ query = `site:https://www.youtube.com/playlist?list= intext:${nameOrTerm}`; }
+  else { query = `site:https://www.youtube.com/watch?v= intext:${nameOrTerm}`; }
+  if(/^https?:\/\//i.test(query)) return query; // direct URL
+  return `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+}
+function ytGenerate(){
+  const n = Math.min(10, Math.max(1, parseInt($('#ytCount').value||'10',10)));
+  const mode = $('#ytMode').value; const tpl=$('#ytTemplate').value; const scale=$('#ytNumScale').value;
+  const list=$('#ytList'); list.innerHTML=''; const urls=[];
+  for(let i=0;i<n;i++){
+    const name = genNameFromMode(mode, scale);
+    const u = buildYTLink(tpl, name);
+    urls.push(u);
+    const div=document.createElement('div'); div.className='item';
+    div.innerHTML=`<span>${i+1}.</span> <a href="${u}" target="_blank" rel="noopener">${u}</a>`;
+    list.appendChild(div);
+  }
+  list.dataset.urls = JSON.stringify(urls);
+}
+$('#ytGen').addEventListener('click', ytGenerate);
+$('#ytOpen').addEventListener('click', ()=>{
+  const list=$('#ytList'); const urls = list.dataset.urls? JSON.parse(list.dataset.urls):[]; urls.slice(0,10).forEach(u=>window.open(u,'_blank'));
+});
+$('#ytCopy').addEventListener('click', ()=>{ const list=$('#ytList'); const urls = list.dataset.urls? JSON.parse(list.dataset.urls):[]; navigator.clipboard.writeText(urls.join('\n')); });
+
+// ===== Search Templates =====
+function buildSearchLinks(){
+  const preset = $('#stPreset').value; const op=$('#stOp').value; const domain=$('#stDomain').value.trim();
+  const terms = $('#stTerms').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean); if(!terms.length) terms.push('random');
+  const baseCustom = $('#stCustomUrl').value.trim() || 'https://www.google.com/search?q={QUERY}';
+  const links=[];
+  for(const term of terms){
+    let query='';
+    if(preset==='sitesWildcard') query = `site:https://sites.google.com/*/ ${op}:${term}`;
+    else if(preset==='docs') query = `site:https://docs.google.com ${op}:${term}`;
+    else if(preset==='sheets') query = `site:https://docs.google.com/spreadsheets ${op}:${term}`;
+    else if(preset==='drive') query = `site:https://drive.google.com ${op}:${term}`;
+    else {
+      const d = domain || 'example.com';
+      const dNorm = /^https?:\/\//.test(d)? d : `https://${d}`;
+      query = `site:${dNorm} ${op}:${term}`;
+    }
+    const url = baseCustom.replace('{QUERY}', encodeURIComponent(query));
+    links.push(url);
+  }
+  return links;
+}
+$('#stGen').addEventListener('click', ()=>{
+  const urls = buildSearchLinks(); const list=$('#stList'); list.innerHTML='';
+  urls.forEach((u,i)=>{ const div=document.createElement('div'); div.className='item'; div.innerHTML=`<span>${i+1}.</span> <a href="${u}" target="_blank" rel="noopener">${u}</a>`; list.appendChild(div); });
+  list.dataset.urls=JSON.stringify(urls);
+});
+$('#stOpen').addEventListener('click', ()=>{ const list=$('#stList'); const urls = list.dataset.urls? JSON.parse(list.dataset.urls):[]; urls.slice(0,10).forEach(u=>window.open(u,'_blank')); });
+$('#stCopy').addEventListener('click', ()=>{ const list=$('#stList'); const urls = list.dataset.urls? JSON.parse(list.dataset.urls):[]; navigator.clipboard.writeText(urls.join('\n')); });
+
+// ===== Operators Builder =====
+const OP_OPTIONS = ['intext','intitle','inurl','site','insite','filetype','indexof'];
+function renderOpRows(){
+  const n = Math.min(6, Math.max(1, parseInt($('#opRows').value||'4',10)));
+  const wrap = $('#opRowsWrap'); wrap.innerHTML='';
+  for(let i=0;i<n;i++){
+    const row = document.createElement('div'); row.className='grid'; row.style.marginTop='6px';
+    row.innerHTML = `
+      <div>
+        <label>Operator #${i+1}</label>
+        <select class="op-operator">
+          ${OP_OPTIONS.map(o=>`<option value="${o}">${o==='indexof'?'"index of /" (phrase)':o}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <label>Value / Term</label>
+        <input class="op-term" type="text" placeholder="name, number, phrase (can be empty)"/>
+      </div>
+      <div>
+        <label>Quote term?</label>
+        <select class="op-quote"><option value="auto" selected>Auto</option><option value="yes">Yes</option><option value="no">No</option></select>
+      </div>
+    `;
+    wrap.appendChild(row);
+  }
+}
+$('#opRows').addEventListener('input', renderOpRows); renderOpRows();
+
+function buildOperatorQuery(){
+  const rows = $$('#opRowsWrap .grid');
+  const terms = [];
+  const allow = $('#opAllowSpecial').checked; const pool=$('#opSpecialPool').value;
+  const domains = $('#opDomains').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+
+  function Q(op, val){
+    if(op==='insite') op='site';
+    if(op==='indexof') return '"index of /"';
+    if(!val) return '';
+    const v = allow? sanitizeGeneral(val,true,pool) : val.replace(/\s+/g,' ');
+    const needsQ = /\s/.test(v);
+    const q = (this.quote==='yes')? true : (this.quote==='no')? false : needsQ;
+    return `${op}:${q?`"${v}"`:v}`;
+  }
+
+  rows.forEach((row)=>{
+    const op = row.querySelector('.op-operator').value;
+    const val = row.querySelector('.op-term').value.trim();
+    const quoteSel = row.querySelector('.op-quote').value;
+    const builder = Q.bind({quote:quoteSel});
+    const piece = builder(op, val);
+    if(piece) terms.push(piece); else if(op==='indexof') terms.push('"index of /"');
+  });
+
+  if(domains.length){
+    return domains.map(d=>`site:${ensureProtocol(d).replace(/https?:\/\//,'')} ${terms.join(' ')}`);
+  }
+  return [terms.join(' ').trim() || ''];
+}
+
+$('#opGen').addEventListener('click', ()=>{
+  const queries = buildOperatorQuery().filter(Boolean);
+  const list=$('#opList'); list.innerHTML='';
+  const urls = queries.map(q=>`https://www.google.com/search?q=${encodeURIComponent(q)}`);
+  urls.forEach((u,i)=>{ const div=document.createElement('div'); div.className='item'; div.innerHTML=`<span>${i+1}.</span> <a href="${u}" target="_blank" rel="noopener">${u}</a>`; list.appendChild(div); });
+  list.dataset.urls = JSON.stringify(urls);
+});
+$('#opOpen').addEventListener('click', ()=>{
+  const list=$('#opList'); const urls = list.dataset.urls? JSON.parse(list.dataset.urls):[]; const n=Math.min(10, Math.max(1, parseInt($('#opOpenCount').value||'10',10))); urls.slice(0,n).forEach(u=>window.open(u,'_blank'));
+});
+$('#opCopy').addEventListener('click', ()=>{ const list=$('#opList'); const urls = list.dataset.urls? JSON.parse(list.dataset.urls):[]; navigator.clipboard.writeText(urls.join('\n')); });
+
+// initial state
+$('#singleOut').textContent = buildURL({siteType:'plain',filterType:'words',numScale:'off',maxWords:3,prefix:'',suffix:'',pathVariant:'none'});
+</script>
+</body>
+</html>
